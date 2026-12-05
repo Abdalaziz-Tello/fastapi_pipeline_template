@@ -1,4 +1,9 @@
-"""Simple in-memory storage. Data is lost when the server restarts."""
+"""Item storage.
+
+- DATABASE_URL set   -> items are saved in the database (see app/sql_store.py).
+- DATABASE_URL unset -> items are kept in memory and lost when the server restarts.
+"""
+import os
 from threading import Lock
 
 from app.schemas import Item, ItemCreate, ItemUpdate
@@ -42,4 +47,13 @@ class ItemStore:
             self._next_id = 1
 
 
-store = ItemStore()
+def create_store():
+    url = os.getenv("DATABASE_URL", "").strip()
+    if url:
+        from app.sql_store import SqlItemStore
+
+        return SqlItemStore(url)
+    return ItemStore()
+
+
+store = create_store()

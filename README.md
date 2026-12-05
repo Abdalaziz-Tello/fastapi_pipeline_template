@@ -1,6 +1,6 @@
 # Simple Backend Example
 
-A minimal FastAPI backend with **no database** — data is kept in memory and resets when the server restarts.
+A minimal FastAPI backend. It stores items in **PostgreSQL** when `DATABASE_URL` is set, and in memory otherwise (in-memory data resets when the server restarts).
 
 ## Setup
 
@@ -42,7 +42,63 @@ curl -X POST http://127.0.0.1:8000/items \
   -d '{"name": "Book", "price": 12.5}'
 ```
 
+## Database
+
+The app reads one environment variable:
+
+| Variable       | Example                                                    | If missing             |
+|----------------|------------------------------------------------------------|------------------------|
+| `DATABASE_URL` | `postgresql://myapp_user:secret@localhost:5432/myapp_db`   | In-memory storage      |
+
+The `items` table is created automatically on startup, so there are no migrations to run.
+Copy `.env.example` to `.env` and put your real values there. `.env` is in `.gitignore`: never commit it.
+
+uvicorn does not read `.env` by itself. To run locally with a database:
+
+```bash
+set -a; . ./.env; set +a
+uvicorn app.main:app --reload
+```
+
+## Deployment
+
+Run in production behind nginx, bound to localhost only:
+
+```bash
+/srv/myapp/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 3000
+```
+
+Example systemd service (`/etc/systemd/system/myapp.service`):
+
+```ini
+[Unit]
+Description=My App
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=YOUR_USER
+WorkingDirectory=/srv/myapp
+EnvironmentFile=/srv/myapp/.env
+ExecStart=/srv/myapp/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 3000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Check that the database connection works after deploying:
+
+```bash
+curl -X POST http://localhost:3000/items -H "Content-Type: application/json" -d '{"name": "Book", "price": 12.5}'
+psql -h localhost -U myapp_user -d myapp_db -c 'SELECT * FROM items;'
+```
+
 ## Test
+
+Tests need no database: they use in-memory storage and in-memory SQLite.
+
 
 ```bash
 pytest
