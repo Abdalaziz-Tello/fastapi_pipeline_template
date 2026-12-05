@@ -4,5 +4,3 @@ pytest>=8.0
 httpx>=0.27
 sqlalchemy>=2.0
 psycopg[binary]>=3.1
-# Pinned on purpose: numba 0.61.x only supports Python 3.10–3.13 (no 3.14 wheels; source build refuses 3.14)
-numba==0.61.2
